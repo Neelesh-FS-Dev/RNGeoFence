@@ -8,6 +8,20 @@ require Pod::Executable.execute_command('node', ['-p',
 platform :ios, min_ios_version_supported
 prepare_react_native_project!
 
+ios_maps_api_key = ENV['IOS_MAPS_API_KEY']
+local_env_file = File.join(__dir__, '.xcode.env.local')
+if File.exist?(local_env_file)
+  File.foreach(local_env_file) do |line|
+    stripped = line.strip
+    next if stripped.empty? || stripped.start_with?('#')
+
+    if stripped =~ /^(?:export\s+)?IOS_MAPS_API_KEY\s*=\s*(.+)$/
+      ios_maps_api_key = Regexp.last_match(1).strip.gsub(/\A['\"]|['\"]\z/, '')
+      break
+    end
+  end
+end
+
 linkage = ENV['USE_FRAMEWORKS']
 if linkage != nil
   Pod::UI.puts "Configuring Pod with #{linkage}ally linked Frameworks".green
@@ -23,6 +37,9 @@ target 'RNGeoFence' do
     :app_path => "#{Pod::Config.instance.installation_root}/.."
   )
 
+  # Required for react-native-maps with PROVIDER_GOOGLE on iOS.
+  pod 'GoogleMaps'
+
   post_install do |installer|
     react_native_post_install(
       installer,
@@ -30,5 +47,17 @@ target 'RNGeoFence' do
       :mac_catalyst_enabled => false,
       # :ccache_enabled => true
     )
+
+    installer.aggregate_targets.each do |aggregate_target|
+      project = aggregate_target.user_project
+      project.native_targets.each do |native_target|
+        next unless native_target.name == 'RNGeoFence'
+
+        native_target.build_configurations.each do |build_config|
+          build_config.build_settings['GMS_API_KEY'] = ios_maps_api_key || ''
+        end
+      end
+      project.save
+    end
   end
 end
