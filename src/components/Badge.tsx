@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, ViewStyle } from 'react-native';
-import { borderRadius, colors, spacing, typography } from '../theme';
+import { borderRadius, spacing, typography, useTheme } from '../theme';
 
 type Variant = 'success' | 'error' | 'warning' | 'info';
 
@@ -10,14 +10,16 @@ interface Props {
   style?: ViewStyle;
 }
 
-const VARIANT_COLORS: Record<Variant, { bg: string; text: string }> = {
-  success: { bg: colors.successLight, text: colors.successDark },
-  error: { bg: colors.errorLight, text: colors.error },
-  warning: { bg: colors.warningLight, text: colors.warning },
-  info: { bg: '#EEF2FF', text: colors.primary },
-};
-
 export default function Badge({ label, variant = 'success', style }: Props) {
+  const { colors } = useTheme();
+
+  const VARIANT_COLORS: Record<Variant, { bg: string; text: string }> = {
+    success: { bg: colors.successLight, text: colors.successDark },
+    error: { bg: colors.errorLight, text: colors.error },
+    warning: { bg: colors.warningLight, text: colors.warning },
+    info: { bg: colors.primarySoft, text: colors.primary },
+  };
+
   const { bg, text } = VARIANT_COLORS[variant];
 
   return (

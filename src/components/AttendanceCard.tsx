@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { AttendanceRecord } from '../types';
-import { borderRadius, colors, spacing, typography } from '../theme';
+import { borderRadius, spacing, typography, useTheme } from '../theme';
 import { formatDuration, getTotalDurationMs } from '../services/StorageService';
 import Badge from './Badge';
 import Card from './Card';
@@ -13,6 +13,7 @@ interface Props {
 }
 
 function AttendanceCard({ record, isToday = false }: Props) {
+  const { colors } = useTheme();
   const totalMs = getTotalDurationMs(record);
   const sessions = record.sessions ?? [];
   const firstCheckIn = sessions.length > 0 ? sessions[0].checkInTime : '--';
@@ -23,11 +24,25 @@ function AttendanceCard({ record, isToday = false }: Props) {
     lastSession != null && lastSession.checkOutTime == null;
 
   return (
-    <Card style={isToday ? styles.todayCard : undefined}>
+    <Card
+      style={
+        isToday
+          ? { borderLeftWidth: 3, borderLeftColor: colors.primary }
+          : undefined
+      }
+    >
+      {/* Header */}
       <View style={styles.header}>
         <View style={styles.dateRow}>
-          <View style={[styles.dateDot, isToday && styles.dateDotToday]} />
-          <Text style={styles.date}>{record.date}</Text>
+          <View
+            style={[
+              styles.dateDot,
+              { backgroundColor: isToday ? colors.primary : colors.gray300 },
+            ]}
+          />
+          <Text style={[styles.date, { color: colors.gray900 }]}>
+            {record.date}
+          </Text>
           {isToday && <Badge label="Today" variant="info" />}
         </View>
         <View style={styles.headerRight}>
@@ -39,24 +54,48 @@ function AttendanceCard({ record, isToday = false }: Props) {
         </View>
       </View>
 
-      <View style={styles.sessionRow}>
-        <View style={styles.sessionItem}>
-          <Ionicons name="log-in-outline" size={14} color={colors.gray400} />
-          <Text style={styles.sessionLabel}>Check In</Text>
-          <Text style={styles.sessionValue}>{firstCheckIn}</Text>
+      {/* Combined summary */}
+      <View style={[styles.summaryRow, { backgroundColor: colors.gray50 }]}>
+        <View style={styles.summaryItem}>
+          <Ionicons name="log-in-outline" size={14} color={colors.success} />
+          <Text style={[styles.summaryLabel, { color: colors.gray500 }]}>
+            First In
+          </Text>
+          <Text style={[styles.summaryValue, { color: colors.gray800 }]}>
+            {firstCheckIn}
+          </Text>
         </View>
-        <View style={styles.sessionDash}>
-          <Ionicons name="arrow-forward" size={12} color={colors.gray400} />
+        <View style={styles.summaryDash}>
+          <Ionicons name="arrow-forward" size={12} color={colors.gray300} />
         </View>
-        <View style={styles.sessionItem}>
-          <Ionicons name="log-out-outline" size={14} color={colors.gray400} />
-          <Text style={styles.sessionLabel}>Check Out</Text>
-          <Text style={styles.sessionValue}>{lastCheckOut}</Text>
+        <View style={styles.summaryItem}>
+          <Ionicons
+            name="log-out-outline"
+            size={14}
+            color={lastCheckOut !== '--' ? colors.primary : colors.gray300}
+          />
+          <Text style={[styles.summaryLabel, { color: colors.gray500 }]}>
+            Last Out
+          </Text>
+          <Text
+            style={[
+              styles.summaryValue,
+              { color: colors.gray800 },
+              lastCheckOut === '--' && {
+                color: colors.gray300,
+                fontStyle: 'italic',
+              },
+            ]}
+          >
+            {lastCheckOut}
+          </Text>
         </View>
-        <View style={styles.sessionItem}>
+        <View style={styles.summaryItem}>
           <Ionicons name="time-outline" size={14} color={colors.gray400} />
-          <Text style={styles.sessionLabel}>Total</Text>
-          <Text style={styles.sessionValue}>
+          <Text style={[styles.summaryLabel, { color: colors.gray500 }]}>
+            Duration
+          </Text>
+          <Text style={[styles.summaryValue, { color: colors.gray800 }]}>
             {totalMs > 0 ? formatDuration(totalMs) : '--'}
           </Text>
         </View>
@@ -68,10 +107,6 @@ function AttendanceCard({ record, isToday = false }: Props) {
 export default React.memo(AttendanceCard);
 
 const styles = StyleSheet.create({
-  todayCard: {
-    borderLeftWidth: 3,
-    borderLeftColor: colors.primary,
-  },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -87,41 +122,33 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: colors.gray300,
-  },
-  dateDotToday: {
-    backgroundColor: colors.primary,
   },
   date: {
     ...typography.bodyBold,
-    color: colors.gray900,
   },
   headerRight: {
     flexDirection: 'row',
     gap: spacing.xs,
   },
-  sessionRow: {
+  summaryRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.gray50,
     borderRadius: borderRadius.lg,
     paddingVertical: spacing.sm + 2,
     paddingHorizontal: spacing.md,
     marginTop: spacing.xs,
   },
-  sessionItem: {
+  summaryItem: {
     flex: 1,
   },
-  sessionDash: {
+  summaryDash: {
     paddingHorizontal: spacing.xs,
   },
-  sessionLabel: {
+  summaryLabel: {
     ...typography.small,
-    color: colors.gray500,
     marginBottom: 1,
   },
-  sessionValue: {
+  summaryValue: {
     ...typography.captionBold,
-    color: colors.gray800,
   },
 });

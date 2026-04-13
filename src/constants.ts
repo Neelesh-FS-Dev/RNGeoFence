@@ -1,7 +1,7 @@
 export const OFFICE_LOCATION = {
-  latitude: 18.5776317,
-  longitude: 73.7537966,
-  title: 'Saarrthi Skybay E Wing',
+  latitude: 37.3349,
+  longitude: -122.0082,
+  title: 'Apple Park',
 };
 
 export const GEOFENCE_RADIUS_METERS = 100;
@@ -20,4 +20,14 @@ export const LOCATION_CONFIG = {
   distanceFilter: 5,
   interval: 5000,
   fastestInterval: 2000,
+};
+
+export const DEMO_PROFILE = {
+  employeeName: 'Neelesh Yadav',
+  employeeId: 'EMP-2024-0042',
+  department: 'Engineering',
+  officeName: OFFICE_LOCATION.title,
+  geofenceRadius: GEOFENCE_RADIUS_METERS,
+  appVersion: '1.0.0',
+  appLabel: 'Portfolio Demo',
 };

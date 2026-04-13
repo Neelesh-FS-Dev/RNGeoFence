@@ -6,7 +6,7 @@ import {
   TouchableOpacity,
   ViewStyle,
 } from 'react-native';
-import { borderRadius, colors, shadows, spacing, typography } from '../theme';
+import { borderRadius, shadows, spacing, typography, useTheme } from '../theme';
 
 type Variant = 'primary' | 'secondary' | 'success' | 'danger' | 'outline';
 
@@ -20,17 +20,6 @@ interface Props {
   compact?: boolean;
 }
 
-const VARIANT_MAP: Record<
-  Variant,
-  { bg: string; text: string; border?: string }
-> = {
-  primary: { bg: colors.primary, text: colors.white },
-  secondary: { bg: colors.gray100, text: colors.gray800 },
-  success: { bg: colors.success, text: colors.white },
-  danger: { bg: colors.error, text: colors.white },
-  outline: { bg: 'transparent', text: colors.primary, border: colors.gray300 },
-};
-
 export default function Button({
   title,
   onPress,
@@ -40,6 +29,23 @@ export default function Button({
   style,
   compact = false,
 }: Props) {
+  const { colors } = useTheme();
+
+  const VARIANT_MAP: Record<
+    Variant,
+    { bg: string; text: string; border?: string }
+  > = {
+    primary: { bg: colors.primary, text: '#FFFFFF' },
+    secondary: { bg: colors.gray100, text: colors.gray800 },
+    success: { bg: colors.success, text: '#FFFFFF' },
+    danger: { bg: colors.error, text: '#FFFFFF' },
+    outline: {
+      bg: 'transparent',
+      text: colors.primary,
+      border: colors.gray300,
+    },
+  };
+
   const v = VARIANT_MAP[variant];
   const isDisabled = disabled || loading;
 
