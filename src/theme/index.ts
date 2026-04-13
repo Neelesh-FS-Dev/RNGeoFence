@@ -1,4 +1,5 @@
-export { colors } from './colors';
+export { colors, darkColors } from './colors';
+export type { ColorPalette } from './colors';
 export {
   spacing,
   borderRadius,
@@ -10,3 +11,4 @@ export {
 } from './spacing';
 export { typography } from './typography';
 export { shadows } from './shadows';
+export { ThemeProvider, useTheme } from './ThemeContext';

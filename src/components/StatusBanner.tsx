@@ -11,7 +11,7 @@ import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { formatDistance } from '../services/LocationService';
 import { LocationStatus } from '../types';
 import Button from './Button';
-import { borderRadius, colors, shadows, spacing, typography } from '../theme';
+import { borderRadius, shadows, spacing, typography, useTheme } from '../theme';
 
 interface Props {
   status: LocationStatus;
@@ -84,6 +84,8 @@ export default function StatusBanner({
   errorMessage,
   onRetry,
 }: Props) {
+  const { colors } = useTheme();
+
   // Error / Permission States
   if (
     status === 'permission_denied' ||
@@ -106,7 +108,15 @@ export default function StatusBanner({
         : 'Location Error';
 
     return (
-      <View style={[styles.card, styles.errorCard]}>
+      <View
+        style={[
+          styles.card,
+          {
+            borderColor: colors.errorLight,
+            backgroundColor: colors.white,
+          },
+        ]}
+      >
         <View style={styles.row}>
           <Ionicons
             name={
@@ -116,8 +126,10 @@ export default function StatusBanner({
             color={colors.error}
           />
           <View style={styles.textGroup}>
-            <Text style={styles.errorTitle}>{title}</Text>
-            <Text style={styles.subtitle}>
+            <Text style={[styles.errorTitle, { color: colors.error }]}>
+              {title}
+            </Text>
+            <Text style={[styles.subtitle, { color: colors.gray500 }]}>
               {errorMessage ?? 'An unknown error occurred.'}
             </Text>
           </View>
@@ -144,10 +156,18 @@ export default function StatusBanner({
     status === 'acquiring'
   ) {
     return (
-      <View style={styles.card}>
+      <View
+        style={[
+          styles.card,
+          {
+            backgroundColor: colors.glassBg,
+            borderColor: colors.glassBorder,
+          },
+        ]}
+      >
         <View style={styles.row}>
           <PulseDot color={colors.primaryLight} />
-          <Text style={styles.statusText}>
+          <Text style={[styles.statusText, { color: colors.gray900 }]}>
             {status === 'requesting_permission'
               ? 'Requesting permission...'
               : 'Acquiring GPS signal...'}
@@ -161,15 +181,25 @@ export default function StatusBanner({
   const dotColor = insideGeofence ? colors.success : colors.warning;
 
   return (
-    <View style={styles.card}>
+    <View
+      style={[
+        styles.card,
+        {
+          backgroundColor: colors.glassBg,
+          borderColor: colors.glassBorder,
+        },
+      ]}
+    >
       <View style={styles.row}>
         <PulseDot color={dotColor} />
         <View style={styles.textGroup}>
-          <Text style={styles.statusText}>
+          <Text style={[styles.statusText, { color: colors.gray900 }]}>
             {insideGeofence ? 'Inside Office Zone' : 'Outside Office Zone'}
           </Text>
-          <Text style={styles.subtitle}>
-            {distance !== null ? `${formatDistance(distance)} away` : 'Calculating...'}
+          <Text style={[styles.subtitle, { color: colors.gray500 }]}>
+            {distance !== null
+              ? `${formatDistance(distance)} away`
+              : 'Calculating...'}
             {!isAccurate && '  ·  Low accuracy'}
           </Text>
         </View>
@@ -180,16 +210,10 @@ export default function StatusBanner({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.glassBg,
     borderRadius: borderRadius.xl,
     padding: spacing.lg,
     borderWidth: 1,
-    borderColor: colors.glassBorder,
     ...shadows.md,
-  },
-  errorCard: {
-    borderColor: colors.errorLight,
-    backgroundColor: 'rgba(255, 255, 255, 0.95)',
   },
   row: {
     flexDirection: 'row',
@@ -219,16 +243,13 @@ const styles = StyleSheet.create({
   },
   statusText: {
     ...typography.bodyBold,
-    color: colors.gray900,
   },
   subtitle: {
     ...typography.caption,
-    color: colors.gray500,
     marginTop: 2,
   },
   errorTitle: {
     ...typography.bodyBold,
-    color: colors.error,
   },
   actions: {
     flexDirection: 'row',

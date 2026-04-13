@@ -7,3 +7,4 @@ export { default as EmptyState } from './EmptyState';
 export { default as AttendanceCard } from './AttendanceCard';
 export { default as CheckInButton } from './CheckInButton';
 export { default as ConfirmModal } from './ConfirmModal';
+export { default as SummaryCard } from './SummaryCard';

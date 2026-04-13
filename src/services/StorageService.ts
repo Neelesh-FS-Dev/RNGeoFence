@@ -116,6 +116,8 @@ export function getTotalDurationMs(record: AttendanceRecord): number {
   for (const s of record.sessions ?? []) {
     if (s.checkOutTimestamp) {
       total += s.checkOutTimestamp - s.checkInTimestamp;
+    } else {
+      total += Date.now() - s.checkInTimestamp;
     }
   }
   return total;

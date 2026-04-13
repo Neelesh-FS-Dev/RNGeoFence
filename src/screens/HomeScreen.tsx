@@ -1,11 +1,23 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
 import MapView, { Circle, Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CheckInButton, ConfirmModal, StatusBanner } from '../components';
+import {
+  CheckInButton,
+  ConfirmModal,
+  StatusBanner,
+  SummaryCard,
+} from '../components';
 import {
   GEOFENCE_RADIUS_METERS,
   MAP_DELTA,
@@ -13,7 +25,8 @@ import {
 } from '../constants';
 import { useAttendance, useLocation } from '../hooks';
 import { formatDistance } from '../services/LocationService';
-import { borderRadius, colors, shadows, spacing, typography } from '../theme';
+import { formatDuration, getTotalDurationMs } from '../services/StorageService';
+import { borderRadius, shadows, spacing, typography, useTheme } from '../theme';
 import type { RootStackParamList } from '../navigation';
 
 const OFFICE_COORDINATE = {
@@ -21,15 +34,56 @@ const OFFICE_COORDINATE = {
   longitude: OFFICE_LOCATION.longitude,
 };
 
-const mapStyle = [
+const lightMapStyle = [
   { featureType: 'poi', stylers: [{ visibility: 'off' }] },
   { featureType: 'transit', stylers: [{ visibility: 'off' }] },
 ];
 
+const darkMapStyle = [
+  { elementType: 'geometry', stylers: [{ color: '#212121' }] },
+  { elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
+  { elementType: 'labels.text.fill', stylers: [{ color: '#757575' }] },
+  { elementType: 'labels.text.stroke', stylers: [{ color: '#212121' }] },
+  {
+    featureType: 'administrative',
+    elementType: 'geometry',
+    stylers: [{ color: '#757575' }],
+  },
+  { featureType: 'poi', stylers: [{ visibility: 'off' }] },
+  {
+    featureType: 'road',
+    elementType: 'geometry.fill',
+    stylers: [{ color: '#2c2c2c' }],
+  },
+  {
+    featureType: 'road',
+    elementType: 'geometry.stroke',
+    stylers: [{ color: '#212121' }],
+  },
+  {
+    featureType: 'road.highway',
+    elementType: 'geometry.fill',
+    stylers: [{ color: '#3c3c3c' }],
+  },
+  { featureType: 'transit', stylers: [{ visibility: 'off' }] },
+  {
+    featureType: 'water',
+    elementType: 'geometry',
+    stylers: [{ color: '#000000' }],
+  },
+  {
+    featureType: 'water',
+    elementType: 'labels.text.fill',
+    stylers: [{ color: '#3d3d3d' }],
+  },
+];
+
 export default function HomeScreen() {
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const navigation =
+    useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const insets = useSafeAreaInsets();
   const mapRef = useRef<MapView>(null);
+  const { colors, isDark } = useTheme();
 
   const {
     coords,
@@ -41,8 +95,14 @@ export default function HomeScreen() {
     retry,
   } = useLocation();
 
-  const { isCheckedIn, checkInStatus, checkOutStatus, checkIn, checkOut } =
-    useAttendance();
+  const {
+    records,
+    isCheckedIn,
+    checkInStatus,
+    checkOutStatus,
+    checkIn,
+    checkOut,
+  } = useAttendance();
 
   const [modal, setModal] = useState<{
     visible: boolean;
@@ -70,7 +130,14 @@ export default function HomeScreen() {
         iconColor: colors.success,
       });
     }
-  }, [coords, insideGeofence, distance, checkIn, checkInStatus]);
+  }, [
+    coords,
+    insideGeofence,
+    distance,
+    checkIn,
+    checkInStatus,
+    colors.success,
+  ]);
 
   const handleCheckOut = useCallback(async () => {
     if (!coords) {
@@ -86,7 +153,7 @@ export default function HomeScreen() {
         iconColor: colors.primary,
       });
     }
-  }, [coords, distance, checkOut, checkOutStatus]);
+  }, [coords, distance, checkOut, checkOutStatus, colors.primary]);
 
   const mapRegion = useMemo(
     () =>
@@ -100,6 +167,54 @@ export default function HomeScreen() {
     [coords],
   );
 
+  // --- Dashboard summary data ---
+  const todayKey = useMemo(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(
+      2,
+      '0',
+    )}-${String(d.getDate()).padStart(2, '0')}`;
+  }, []);
+
+  const todayRecord = useMemo(
+    () => records.find(r => r.id === todayKey),
+    [records, todayKey],
+  );
+
+  const todayDurationMs = todayRecord ? getTotalDurationMs(todayRecord) : 0;
+  const todaySessions = todayRecord?.sessions.length ?? 0;
+
+  const totalDays = records.length;
+  const totalDurationMs = useMemo(
+    () => records.reduce((sum, r) => sum + getTotalDurationMs(r), 0),
+    [records],
+  );
+
+  const todayStatusLabel = isCheckedIn
+    ? 'Active'
+    : todaySessions > 0
+    ? 'Done'
+    : 'Idle';
+
+  const todayStatusColor = isCheckedIn
+    ? colors.success
+    : todaySessions > 0
+    ? colors.primary
+    : colors.gray400;
+
+  const todayStatusBg = isCheckedIn
+    ? colors.successSoft
+    : todaySessions > 0
+    ? colors.primarySoft
+    : 'rgba(148,163,184,0.10)';
+
+  const zoneStatusLabel = insideGeofence ? 'In Zone' : 'Outside';
+  const zoneStatusColor = insideGeofence ? colors.success : colors.warning;
+  const zoneStatusBg = insideGeofence
+    ? colors.successSoft
+    : 'rgba(245,158,11,0.10)';
+
+  // --- Location status indicators ---
   const isError =
     status === 'permission_denied' ||
     status === 'permission_blocked' ||
@@ -135,65 +250,146 @@ export default function HomeScreen() {
     ? 'In Zone'
     : 'Outside';
 
-  const statusColor = insideGeofence ? colors.success : colors.warning;
-  const accuracyColor = isAccurate ? colors.success : colors.warning;
-
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
+    <View
+      style={[
+        styles.container,
+        { paddingTop: insets.top, backgroundColor: colors.gray50 },
+      ]}
+    >
+      {/* Header */}
+      <View
+        style={[
+          styles.header,
+          {
+            backgroundColor: colors.white,
+            borderBottomColor: colors.gray200,
+          },
+        ]}
+      >
         <View>
-          <Text style={styles.headerTitle}>GeoFence</Text>
-          <Text style={styles.headerSubtitle}>{OFFICE_LOCATION.title}</Text>
-        </View>
-        <View style={[styles.liveIndicator, { backgroundColor: indicatorBg }]}>
-          <View style={[styles.liveDot, { backgroundColor: indicatorColor }]} />
-          <Text
-            style={[
-              styles.liveText,
-              { color: insideGeofence ? colors.successDark : indicatorColor },
-            ]}
-          >
-            {indicatorLabel}
+          <Text style={[styles.headerTitle, { color: colors.gray900 }]}>
+            GeoFence
+          </Text>
+          <Text style={[styles.headerSubtitle, { color: colors.gray500 }]}>
+            {OFFICE_LOCATION.title}
           </Text>
         </View>
-      </View>
-
-      <View style={styles.mapContainer}>
-        <MapView
-          ref={mapRef}
-          style={styles.map}
-          provider={Platform.OS === 'android' ? PROVIDER_GOOGLE : undefined}
-          region={mapRegion}
-          showsUserLocation
-          showsMyLocationButton={false}
-          loadingEnabled
-          customMapStyle={mapStyle}
-        >
-          <Marker
-            coordinate={OFFICE_COORDINATE}
-            title={OFFICE_LOCATION.title}
-            description={`Geofence radius: ${GEOFENCE_RADIUS_METERS}m`}
-            pinColor={colors.markerOffice}
-          />
-          <Circle
-            center={OFFICE_COORDINATE}
-            radius={GEOFENCE_RADIUS_METERS}
-            fillColor={colors.geofenceFill}
-            strokeColor={colors.geofenceStroke}
-            strokeWidth={2}
-          />
-        </MapView>
-
-        {distance !== null && !isError && !isLoading && (
-          <View style={styles.distancePill}>
-            <Text style={styles.distanceText}>{formatDistance(distance)} away</Text>
+        <View style={styles.headerRight}>
+          <View
+            style={[styles.liveIndicator, { backgroundColor: indicatorBg }]}
+          >
+            <View
+              style={[styles.liveDot, { backgroundColor: indicatorColor }]}
+            />
+            <Text
+              style={[
+                styles.liveText,
+                { color: insideGeofence ? colors.successDark : indicatorColor },
+              ]}
+            >
+              {indicatorLabel}
+            </Text>
           </View>
-        )}
+          <TouchableOpacity
+            onPress={() => navigation.navigate('Profile')}
+            style={styles.profileButton}
+            activeOpacity={0.7}
+          >
+            <Ionicons
+              name="person-circle-outline"
+              size={28}
+              color={colors.gray600}
+            />
+          </TouchableOpacity>
+        </View>
       </View>
 
-      <View
-        style={[styles.content, { paddingBottom: insets.bottom + spacing.md }]}
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: insets.bottom + spacing.lg },
+        ]}
+        showsVerticalScrollIndicator={false}
       >
+        {/* Summary Cards */}
+        <View style={styles.summaryRow}>
+          <SummaryCard
+            icon="pulse"
+            label="Today"
+            value={todayStatusLabel}
+            iconColor={todayStatusColor}
+            iconBg={todayStatusBg}
+          />
+          <SummaryCard
+            icon="calendar"
+            label="Total Days"
+            value={String(totalDays)}
+            iconColor={colors.primary}
+            iconBg={colors.primarySoft}
+          />
+          <SummaryCard
+            icon="time"
+            label="Total"
+            value={totalDurationMs > 0 ? formatDuration(totalDurationMs) : '0m'}
+            iconColor={colors.primaryDark}
+            iconBg={colors.primarySoft}
+          />
+          <SummaryCard
+            icon="location"
+            label="Zone"
+            value={zoneStatusLabel}
+            iconColor={zoneStatusColor}
+            iconBg={zoneStatusBg}
+          />
+        </View>
+
+        {/* Map */}
+        <View style={styles.mapContainer}>
+          <MapView
+            ref={mapRef}
+            style={styles.map}
+            provider={Platform.OS === 'android' ? PROVIDER_GOOGLE : undefined}
+            region={mapRegion}
+            showsUserLocation
+            showsMyLocationButton={false}
+            loadingEnabled
+            customMapStyle={isDark ? darkMapStyle : lightMapStyle}
+          >
+            <Marker
+              coordinate={OFFICE_COORDINATE}
+              title={OFFICE_LOCATION.title}
+              description={`Geofence radius: ${GEOFENCE_RADIUS_METERS}m`}
+              pinColor={colors.markerOffice}
+            />
+            <Circle
+              center={OFFICE_COORDINATE}
+              radius={GEOFENCE_RADIUS_METERS}
+              fillColor={colors.geofenceFill}
+              strokeColor={colors.geofenceStroke}
+              strokeWidth={2}
+            />
+          </MapView>
+
+          {distance !== null && !isError && !isLoading && (
+            <View
+              style={[
+                styles.distancePill,
+                {
+                  backgroundColor: colors.glassBg,
+                  borderColor: colors.glassBorder,
+                },
+              ]}
+            >
+              <Text style={[styles.distanceText, { color: colors.gray700 }]}>
+                {formatDistance(distance)} away
+              </Text>
+            </View>
+          )}
+        </View>
+
+        {/* Status / Info */}
         {(isError || isLoading) && (
           <StatusBanner
             status={status}
@@ -206,33 +402,68 @@ export default function HomeScreen() {
         )}
 
         {!isError && !isLoading && (
-          <View style={styles.infoRow}>
+          <View style={[styles.infoRow, { backgroundColor: colors.white }]}>
             <View style={styles.infoItem}>
-              <Ionicons name="location" size={16} color={statusColor} />
-              <Text style={styles.infoLabel}>Status</Text>
-              <Text style={[styles.infoValue, { color: statusColor }]}>
+              <Ionicons
+                name="location"
+                size={16}
+                color={insideGeofence ? colors.success : colors.warning}
+              />
+              <Text style={[styles.infoLabel, { color: colors.gray500 }]}>
+                Status
+              </Text>
+              <Text
+                style={[
+                  styles.infoValue,
+                  { color: insideGeofence ? colors.success : colors.warning },
+                ]}
+              >
                 {insideGeofence ? 'Inside Zone' : 'Outside Zone'}
               </Text>
             </View>
-            <View style={styles.infoSeparator} />
+            <View
+              style={[
+                styles.infoSeparator,
+                { backgroundColor: colors.gray200 },
+              ]}
+            />
             <View style={styles.infoItem}>
               <Ionicons name="navigate" size={16} color={colors.gray500} />
-              <Text style={styles.infoLabel}>Distance</Text>
-              <Text style={styles.infoValue}>
+              <Text style={[styles.infoLabel, { color: colors.gray500 }]}>
+                Distance
+              </Text>
+              <Text style={[styles.infoValue, { color: colors.gray800 }]}>
                 {distance !== null ? formatDistance(distance) : '...'}
               </Text>
             </View>
-            <View style={styles.infoSeparator} />
+            <View
+              style={[
+                styles.infoSeparator,
+                { backgroundColor: colors.gray200 },
+              ]}
+            />
             <View style={styles.infoItem}>
-              <Ionicons name="cellular" size={16} color={accuracyColor} />
-              <Text style={styles.infoLabel}>Accuracy</Text>
-              <Text style={[styles.infoValue, { color: accuracyColor }]}>
+              <Ionicons
+                name="cellular"
+                size={16}
+                color={isAccurate ? colors.success : colors.warning}
+              />
+              <Text style={[styles.infoLabel, { color: colors.gray500 }]}>
+                Accuracy
+              </Text>
+              <Text
+                style={[
+                  styles.infoValue,
+                  { color: isAccurate ? colors.success : colors.warning },
+                ]}
+              >
                 {isAccurate ? 'Good' : 'Low'}
               </Text>
             </View>
           </View>
         )}
 
+        {/* Check In / Out */}
         <View style={styles.checkInRow}>
           <CheckInButton
             insideGeofence={insideGeofence}
@@ -245,15 +476,18 @@ export default function HomeScreen() {
           />
         </View>
 
+        {/* History Link */}
         <TouchableOpacity
           style={styles.historyRow}
           onPress={() => navigation.navigate('AttendanceHistory')}
           activeOpacity={0.7}
         >
-          <Text style={styles.historyLink}>View Attendance History</Text>
+          <Text style={[styles.historyLink, { color: colors.primary }]}>
+            View Attendance History
+          </Text>
           <Ionicons name="chevron-forward" size={16} color={colors.primary} />
         </TouchableOpacity>
-      </View>
+      </ScrollView>
 
       <ConfirmModal
         visible={modal.visible}
@@ -270,7 +504,6 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.white,
   },
   header: {
     flexDirection: 'row',
@@ -278,16 +511,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.md,
-    backgroundColor: colors.white,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   headerTitle: {
     ...typography.h2,
-    color: colors.gray900,
   },
   headerSubtitle: {
     ...typography.caption,
-    color: colors.gray500,
     marginTop: 2,
+  },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  profileButton: {
+    padding: spacing.xs,
   },
   liveIndicator: {
     flexDirection: 'row',
@@ -305,10 +544,21 @@ const styles = StyleSheet.create({
   liveText: {
     ...typography.captionBold,
   },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+    gap: spacing.sm,
+  },
+  summaryRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
   mapContainer: {
-    height: '45%',
+    height: 350,
     borderRadius: borderRadius.xl,
-    marginHorizontal: spacing.lg,
     overflow: 'hidden',
     ...shadows.md,
   },
@@ -319,31 +569,22 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: spacing.md,
     alignSelf: 'center',
-    backgroundColor: colors.glassBg,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.xs + 2,
     borderRadius: borderRadius.full,
     borderWidth: 1,
-    borderColor: colors.glassBorder,
     ...shadows.sm,
   },
   distanceText: {
     ...typography.captionBold,
-    color: colors.gray700,
-  },
-  content: {
-    flex: 1,
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.lg,
-    justifyContent: 'space-between',
   },
   infoRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.gray50,
     borderRadius: borderRadius.xl,
     paddingVertical: spacing.md + 2,
     paddingHorizontal: spacing.lg,
+    ...shadows.sm,
   },
   infoItem: {
     flex: 1,
@@ -352,16 +593,13 @@ const styles = StyleSheet.create({
   infoSeparator: {
     width: 1,
     height: 28,
-    backgroundColor: colors.gray200,
   },
   infoLabel: {
     ...typography.small,
-    color: colors.gray500,
     marginBottom: 2,
   },
   infoValue: {
     ...typography.captionBold,
-    color: colors.gray800,
   },
   checkInRow: {
     alignItems: 'center',
@@ -374,7 +612,6 @@ const styles = StyleSheet.create({
   },
   historyLink: {
     ...typography.bodyBold,
-    color: colors.primary,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.sm,
   },
 });

@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { CheckInStatus, CheckOutStatus } from '../types';
-import { borderRadius, colors, shadows, spacing, typography } from '../theme';
+import { borderRadius, shadows, spacing, typography, useTheme } from '../theme';
 
 interface Props {
   insideGeofence: boolean;
@@ -29,6 +29,8 @@ function CheckInButton({
   onCheckIn,
   onCheckOut,
 }: Props) {
+  const { colors } = useTheme();
+
   const isLoading = checkInStatus === 'loading' || checkOutStatus === 'loading';
 
   const checkInDisabled = isLoading || !insideGeofence || !isAccurate;
@@ -59,28 +61,36 @@ function CheckInButton({
         activeOpacity={0.75}
       >
         {isLoading ? (
-          <ActivityIndicator color={colors.white} size="small" />
+          <ActivityIndicator color="#FFFFFF" size="small" />
         ) : (
           <View style={styles.buttonContent}>
             <Ionicons
               name={isCheckedIn ? 'log-out-outline' : 'log-in-outline'}
               size={22}
-              color={colors.white}
+              color="#FFFFFF"
             />
             <Text style={styles.buttonLabel}>{label}</Text>
           </View>
         )}
       </TouchableOpacity>
 
-      {hint !== '' && <Text style={styles.hint}>{hint}</Text>}
+      {hint !== '' && (
+        <Text style={[styles.hint, { color: colors.gray500 }]}>{hint}</Text>
+      )}
       {checkInStatus === 'success' && (
-        <Text style={styles.successText}>Checked in!</Text>
+        <Text style={[styles.successText, { color: colors.success }]}>
+          Checked in!
+        </Text>
       )}
       {checkOutStatus === 'success' && (
-        <Text style={styles.successText}>Checked out!</Text>
+        <Text style={[styles.successText, { color: colors.success }]}>
+          Checked out!
+        </Text>
       )}
       {(checkInStatus === 'error' || checkOutStatus === 'error') && (
-        <Text style={styles.errorText}>Failed to save. Try again.</Text>
+        <Text style={[styles.errorText, { color: colors.error }]}>
+          Failed to save. Try again.
+        </Text>
       )}
     </View>
   );
@@ -111,21 +121,18 @@ const styles = StyleSheet.create({
   },
   buttonLabel: {
     ...typography.button,
-    color: colors.white,
+    color: '#FFFFFF',
   },
   hint: {
     ...typography.caption,
-    color: colors.gray500,
     marginTop: spacing.sm,
   },
   successText: {
     ...typography.captionBold,
-    color: colors.success,
     marginTop: spacing.sm,
   },
   errorText: {
     ...typography.captionBold,
-    color: colors.error,
     marginTop: spacing.sm,
   },
 });

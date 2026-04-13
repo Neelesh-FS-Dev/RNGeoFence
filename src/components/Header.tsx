@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, spacing, typography } from '../theme';
+import { spacing, typography, useTheme } from '../theme';
 
 interface Props {
   title: string;
@@ -21,10 +21,19 @@ const HIT_SLOP = { top: 10, bottom: 10, left: 10, right: 10 };
 
 export default function Header({ title, onBack, rightElement, style }: Props) {
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
 
   return (
     <View
-      style={[styles.container, { paddingTop: insets.top + spacing.sm }, style]}
+      style={[
+        styles.container,
+        {
+          paddingTop: insets.top + spacing.sm,
+          backgroundColor: colors.white,
+          borderBottomColor: colors.gray200,
+        },
+        style,
+      ]}
     >
       <View style={styles.row}>
         <View style={styles.side}>
@@ -35,12 +44,17 @@ export default function Header({ title, onBack, rightElement, style }: Props) {
               hitSlop={HIT_SLOP}
             >
               <Ionicons name="chevron-back" size={22} color={colors.primary} />
-              <Text style={styles.backLabel}>Back</Text>
+              <Text style={[styles.backLabel, { color: colors.primary }]}>
+                Back
+              </Text>
             </TouchableOpacity>
           ) : null}
         </View>
 
-        <Text style={styles.title} numberOfLines={1}>
+        <Text
+          style={[styles.title, { color: colors.gray900 }]}
+          numberOfLines={1}
+        >
           {title}
         </Text>
 
@@ -52,9 +66,7 @@ export default function Header({ title, onBack, rightElement, style }: Props) {
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: colors.white,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.gray200,
   },
   row: {
     flexDirection: 'row',
@@ -74,14 +86,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 2,
   },
-
   backLabel: {
     ...typography.bodyBold,
-    color: colors.primary,
   },
   title: {
     ...typography.h3,
-    color: colors.gray900,
     flex: 1,
     textAlign: 'center',
   },

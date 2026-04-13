@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
-import { colors, spacing, typography } from '../theme';
+import { spacing, typography, useTheme } from '../theme';
 
 interface Props {
   title: string;
@@ -16,6 +16,8 @@ export default function EmptyState({
   style,
   children,
 }: Props) {
+  const { colors } = useTheme();
+
   return (
     <View style={[styles.container, style]}>
       <Ionicons
@@ -24,8 +26,12 @@ export default function EmptyState({
         color={colors.gray300}
         style={styles.icon}
       />
-      <Text style={styles.title}>{title}</Text>
-      {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+      <Text style={[styles.title, { color: colors.gray700 }]}>{title}</Text>
+      {subtitle ? (
+        <Text style={[styles.subtitle, { color: colors.gray500 }]}>
+          {subtitle}
+        </Text>
+      ) : null}
       {children}
     </View>
   );
@@ -43,12 +49,10 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.h3,
-    color: colors.gray700,
     textAlign: 'center',
   },
   subtitle: {
     ...typography.body,
-    color: colors.gray500,
     marginTop: spacing.sm,
     textAlign: 'center',
     lineHeight: 22,
